@@ -222,6 +222,7 @@ void capture_window ( window_t *win )
 
   if(!capture_support_check(CAPTURE_TYPE_WINDOW)) 
     return;
+  ext_ftl_match(win);
   if( (toplevel = ext_ftl_lookup(win->stable_id)) )
     capture_from_source(
         ext_foreign_toplevel_image_capture_source_manager_v1_create_source(
@@ -248,8 +249,7 @@ void capture_window_image_set_appid ( GtkWidget *image, gchar *appid )
 void capture_window_image_set ( GtkWidget *image, window_t *win,
     gboolean preview )
 {
-  if(capture_support_check(CAPTURE_TYPE_WINDOW) &&
-      win->stable_id && !win->image)
+  if(!win->image)
     capture_window(win);
 
   if(preview && win->image && scale_image_set_image(image, win->image, NULL))

@@ -4,6 +4,7 @@
  */
 
 #include "appinfo.h"
+#include "gui/capture.h"
 #include "trigger.h"
 #include "util/string.h"
 
@@ -181,6 +182,10 @@ void wintree_set_focus ( gpointer id )
 
   if(wt_focus == id)
     return;
+  /* refresh the thumbnail of the window being left */
+  if(wintree_from_id(wt_focus) && wintree_from_id(wt_focus) !=
+      wintree_from_id(id))
+    capture_window(wintree_from_id(wt_focus));
   wintree_commit(wintree_from_id(wt_focus));
   wt_focus = id;
   for(iter=wt_list; iter; iter=g_list_next(iter) )

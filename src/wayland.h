@@ -26,5 +26,7 @@ void wayland_buffer_free ( wayland_buffer_t *buff );
 
 void ext_ftl_init ( void );
 gpointer ext_ftl_lookup ( gchar *id );
+struct wt_window;
+void ext_ftl_match ( struct wt_window *win );
 
 #endif
