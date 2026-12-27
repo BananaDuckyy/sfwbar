@@ -146,6 +146,26 @@ static void taskbar_shell_set_api ( GtkWidget *self, gint id)
     taskbar_shell_item_init(iter->data, self);
 }
 
+/* does this window belong to this pin? Case is ignored, so that a window
+ * reporting "Thunar" joins the "thunar" pin */
+gboolean taskbar_shell_pin_match ( const gchar *pin, const gchar *appid )
+{
+  return pin && appid && !g_ascii_strcasecmp(pin, appid);
+}
+
+/* the id to group a window under: the matching pin's, if there is one */
+const gchar *taskbar_shell_group_id ( GtkWidget *self, const gchar *appid )
+{
+  TaskbarShellPrivate *priv;
+  guint i;
+
+  priv = taskbar_shell_get_instance_private(TASKBAR_SHELL(self));
+  for(i=0; i<priv->pins->len; i++)
+    if(taskbar_shell_pin_match(priv->pins->pdata[i], appid))
+      return priv->pins->pdata[i];
+  return appid;
+}
+
 static void taskbar_shell_add_pin ( char *pin, GtkWidget *self )
 {
   TaskbarShellPrivate *priv;

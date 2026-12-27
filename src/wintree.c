@@ -119,7 +119,7 @@ gchar *wintree_pin_add ( gchar *pin )
 
 static void wintree_pin_invalidate ( window_t *win, gchar *pin )
 {
-  if(win->pin && !g_strcmp0(win->appid, pin))
+  if(win->pin && pin && !g_ascii_strcasecmp(win->appid, pin))
     wintree_commit(win);
 }
 

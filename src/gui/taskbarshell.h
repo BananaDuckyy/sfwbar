@@ -50,6 +50,8 @@ GType taskbar_shell_get_type ( void );
 
 void taskbar_shell_init_child ( GtkWidget *self, GtkWidget *child );
 void taskbar_shell_invalidate ( GtkWidget *self );
+gboolean taskbar_shell_pin_match ( const gchar *pin, const gchar *appid );
+const gchar *taskbar_shell_group_id ( GtkWidget *self, const gchar *appid );
 gboolean taskbar_shell_check_filter ( GtkWidget *self, window_t *win );
 
 #endif

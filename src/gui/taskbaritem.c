@@ -98,7 +98,8 @@ static gboolean taskbar_item_check ( GtkWidget *self )
     for(iter=wintree_get_list(); iter; iter=g_list_next(iter))
     {
       win = iter->data;
-      if(win != priv->win && !g_strcmp0(win->appid, priv->win->appid) &&
+      if(win != priv->win &&
+          taskbar_shell_pin_match(priv->win->appid, win->appid) &&
           filter_window_check(taskbar, win) )
         return FALSE;
     }

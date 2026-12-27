@@ -27,11 +27,13 @@ GtkWidget *taskbar_popup_get_taskbar ( GtkWidget *shell, window_t *win,
 
   g_return_val_if_fail(win, NULL);
 
-  if( !(holder = flow_grid_find_child(shell, win->appid)) )
+  const gchar *id = taskbar_shell_group_id(shell, win->appid);
+
+  if( !(holder = flow_grid_find_child(shell, id)) )
   {
     if(!create)
       return NULL;
-    holder = taskbar_popup_new(win->appid, shell);
+    holder = taskbar_popup_new(id, shell);
   }
 
   priv = taskbar_popup_get_instance_private(TASKBAR_POPUP(holder));
