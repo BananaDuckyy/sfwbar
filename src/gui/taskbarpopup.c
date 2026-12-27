@@ -216,6 +216,24 @@ static void taskbar_popup_decorate ( GtkWidget *parent, GParamSpec *spec,
     gtk_label_set_max_width_chars(GTK_LABEL(priv->label), title_width);
 }
 
+static gboolean taskbar_popup_all_minimized ( GtkWidget *tgroup )
+{
+  GList *iter;
+  window_t *win;
+  gboolean found = FALSE;
+
+  for(iter=wintree_get_list(); iter; iter=g_list_next(iter))
+  {
+    win = iter->data;
+    if(win->pin || !flow_grid_find_child(tgroup, win))
+      continue;
+    if(!(win->state & WS_MINIMIZED))
+      return FALSE;
+    found = TRUE;
+  }
+  return found;
+}
+
 static void taskbar_popup_update ( GtkWidget *self )
 {
   TaskbarPopupPrivate *priv;
@@ -244,6 +262,8 @@ static void taskbar_popup_update ( GtkWidget *self )
   flow_item_set_active(self, flow_grid_n_children(priv->tgroup, TRUE)>0);
   priv->single = (flow_grid_n_children(priv->tgroup, TRUE)==1);
 
+  css_set_class(priv->button, "minimized",
+      taskbar_popup_all_minimized(priv->tgroup));
   window_collapse_popups(priv->popover);
   gtk_widget_hide(priv->popover);
 
@@ -315,6 +335,38 @@ static gint taskbar_popup_alt_cmp ( GtkWidget *i1, GtkWidget *i2,
   return n1 - n2;
 }
 
+/* focus the window after the focused one, wrapping round; if none of this
+ * group has focus, start with its first window */
+static void taskbar_popup_cycle ( GtkWidget *tgroup )
+{
+  GList *list, *iter;
+  window_t *win, *first = NULL, *next = NULL;
+  gboolean passed = FALSE;
+
+  /* newest windows come first in wintree, so reverse to match the hover list */
+  list = g_list_reverse(g_list_copy(wintree_get_list()));
+  for(iter=list; iter && !next; iter=g_list_next(iter))
+  {
+    win = iter->data;
+    if(win->pin || !flow_grid_find_child(tgroup, win))
+      continue;
+    if(!first)
+      first = win;
+    if(passed)
+      next = win;
+    else if(wintree_is_focused(win->uid))
+      passed = TRUE;
+  }
+  g_list_free(list);
+
+  if( (win = next? next : first) )
+  {
+    if(win->state & WS_MINIMIZED)
+      wintree_unminimize(win->uid);
+    wintree_focus(win->uid);
+  }
+}
+
 static gboolean taskbar_popup_action_exec ( GtkWidget *self, gint slot,
     GdkEvent *ev )
 {
@@ -336,6 +388,8 @@ static gboolean taskbar_popup_action_exec ( GtkWidget *self, gint slot,
     else if(win->pin && slot==1)
       exec_launch(win->pin);
   }
+  else if(slot==1)
+    taskbar_popup_cycle(priv->tgroup);
 
   return TRUE;
 }
