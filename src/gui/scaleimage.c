@@ -277,6 +277,9 @@ static gboolean scale_image_draw ( GtkWidget *self, cairo_t *cr )
   height = gtk_widget_get_allocated_height(self);
 
   gtk_widget_get_preferred_width(self, &n, &m);
+  /* centre thumbnails when the cell is wider than the image */
+  if(priv->keep_aspect && width > n)
+    cairo_translate(cr, (width - n)/2, 0);
   width = MIN(width, n);
   gtk_widget_get_preferred_height(self, &n, &m);
   height = MIN(height, n);

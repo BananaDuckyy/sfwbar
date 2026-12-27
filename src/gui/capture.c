@@ -63,6 +63,43 @@ static void capture_frame_presentation_time ( void *data,
 {
 }
 
+static gboolean capture_line_is_blank ( guint32 *px, gint count, gint step )
+{
+  gint i;
+
+  for(i=0; i<count; i++)
+    if(px[i*step] & 0x00ffffff)
+      return FALSE;
+  return TRUE;
+}
+
+/* a pixbuf of the frame without its black or transparent outer edges */
+static GdkPixbuf *capture_trim ( cairo_surface_t *cs, guint32 *px,
+    gint width, gint height )
+{
+  gint x = 0, y = 0, w = width, h = height;
+
+  while(h > 1 && capture_line_is_blank(px + y*width, width, 1))
+  {
+    y++;
+    h--;
+  }
+  while(h > 1 && capture_line_is_blank(px + (y+h-1)*width, width, 1))
+    h--;
+  while(w > 1 && capture_line_is_blank(px + y*width + x, h, width))
+  {
+    x++;
+    w--;
+  }
+  while(w > 1 && capture_line_is_blank(px + y*width + x+w-1, h, width))
+    w--;
+
+  /* an all black window stays as it is */
+  if(w <= 1 || h <= 1)
+    return gdk_pixbuf_get_from_surface(cs, 0, 0, width, height);
+  return gdk_pixbuf_get_from_surface(cs, x, y, w, h);
+}
+
 static void capture_frame_ready ( void *data,
     struct ext_image_copy_capture_frame_v1 *frame )
 {
@@ -77,7 +114,8 @@ static void capture_frame_ready ( void *data,
   {
     name = g_strdup_printf("<pixbufcache/>capture-%u", capture_counter++);
     scale_image_cache_insert(name,
-        gdk_pixbuf_get_from_surface(cs, 0, 0, node->width, node->height));
+        capture_trim(cs, (guint32 *)node->buff->data,
+          node->width, node->height));
     node->callback(node->data, name);
   }
   cairo_surface_destroy(cs);
