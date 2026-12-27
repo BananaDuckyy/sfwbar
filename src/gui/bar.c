@@ -11,6 +11,7 @@
 #include "gui/css.h"
 #include "gui/bar.h"
 #include "gui/monitor.h"
+#include "gui/basewidget.h"
 #include "gui/grid.h"
 #include "gui/taskbarshell.h"
 #include "util/string.h"
@@ -600,6 +601,10 @@ static void bar_class_init ( BarClass *kclass )
   g_object_set(G_OBJECT(gtk_settings_get_default()), "gtk-enable-animations",
         TRUE, NULL);
 
+  /* "alignment" and "direction" are registered by the BaseWidget class, so
+   * make sure it is initialised before looking them up by name */
+  g_type_class_unref(g_type_class_ref(BASE_WIDGET_TYPE));
+
   g_object_class_install_property(G_OBJECT_CLASS(kclass), BAR_LAYER,
       g_param_spec_enum("layer", "layer", "sfwbar_config",
         g_enum_register_static("bar_layer", bar_layers),
@@ -634,7 +639,7 @@ static void bar_class_init ( BarClass *kclass )
   g_object_class_install_property(G_OBJECT_CLASS(kclass), BAR_HALIGN,
     g_param_spec_enum("halign","horizontal alignment","sfwbar_config",
       g_type_from_name("alignment"), GTK_ALIGN_FILL, G_PARAM_READWRITE));
-  g_object_class_install_property(G_OBJECT_CLASS(kclass), BAR_HALIGN,
+  g_object_class_install_property(G_OBJECT_CLASS(kclass), BAR_VALIGN,
     g_param_spec_enum("valign","vertical alignment","sfwbar_config",
       g_type_from_name("alignment"), GTK_ALIGN_FILL, G_PARAM_READWRITE));
   g_object_class_install_property(G_OBJECT_CLASS(kclass), BAR_EDGE,
