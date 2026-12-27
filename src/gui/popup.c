@@ -50,9 +50,9 @@ void popup_get_gravity ( GtkWidget *widget, GdkGravity *wanchor,
 
   g_object_get(G_OBJECT(base), "widget-anchor", wanchor,
       "window-anchor", manchor, NULL);
-  if(!wanchor)
+  if(!*wanchor)
     gtk_widget_style_get(widget, "widget-anchor", wanchor, NULL);
-  if(!manchor)
+  if(!*manchor)
     gtk_widget_style_get(widget, "window-anchor", manchor, NULL);
 
   switch(bar_get_toplevel_dir(widget))
