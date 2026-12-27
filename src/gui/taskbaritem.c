@@ -134,6 +134,10 @@ static void taskbar_item_update ( GtkWidget *self )
       wintree_is_focused(priv->win->uid));
   css_set_class(base_widget_get_child(self), "preview",
       preview && capture_support_check(CAPTURE_TYPE_WINDOW));
+  /* a cell can be wider than the thumbnail and title, keep them centred */
+  gtk_widget_set_halign(priv->box,
+      preview && capture_support_check(CAPTURE_TYPE_WINDOW)?
+      GTK_ALIGN_CENTER : GTK_ALIGN_FILL);
 
   if(priv->label && g_strcmp0(gtk_label_get_text(GTK_LABEL(priv->label)),
         priv->win->title))
