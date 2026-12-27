@@ -314,7 +314,8 @@ group = [popup|pager|false]
   are cols, rows, style, css, title_width, labels, icons.
 
 pins = <string list>
-  a list of pinned applications. This property is only supported for taskbars
+  a list of pinned applications. Windows are matched to pins ignoring case.
+  Clicking an item with several windows cycles through them. This property is only supported for taskbars
   with `group = popup` property set. The taskbar will list pinned applications
   in the order they are listed in the property definition. If a specified
   application isn't running, the pin will still be created and will launch
@@ -397,6 +398,10 @@ halign = <alignment>
 valign = <alignment>
   specified vertical alignment of the bar if the bar occupies less than 100%
   of the monitor. The valid values are `start`, `center`, `end`;
+
+show_when = ["maximized"|"windowed"]
+  show the bar only while there is (``maximized``) or isn't (``windowed``) a
+  maximized window on its output.
 
 sensor = <number>
   Specifies the interval after the pointer leaves the bar before the bar is

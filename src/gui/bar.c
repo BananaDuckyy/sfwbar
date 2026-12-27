@@ -15,6 +15,7 @@
 #include "gui/grid.h"
 #include "gui/taskbarshell.h"
 #include "util/string.h"
+#include "wintree.h"
 
 G_DEFINE_TYPE_WITH_CODE (Bar, bar, GTK_TYPE_WINDOW, G_ADD_PRIVATE (Bar))
 
@@ -29,6 +30,7 @@ enum {
   BAR_SIZE,
   BAR_EXCLUSIVE_ZONE,
   BAR_MIRROR,
+  BAR_SHOW_WHEN,
   BAR_EDGE,
   BAR_HALIGN,
   BAR_VALIGN,
@@ -45,6 +47,112 @@ GEnumValue bar_layers[] = {
 
 static GHashTable *bar_list;
 static gint bar_count;
+static guint show_when_h;
+
+/* is there a maximized, not minimized window on this output? */
+static gboolean bar_output_maximized ( const gchar *output )
+{
+  GList *iter;
+  window_t *win;
+
+  for(iter=wintree_get_list(); iter; iter=g_list_next(iter))
+  {
+    win = iter->data;
+    if((win->state & WS_MAXIMIZED) && !(win->state & WS_MINIMIZED) &&
+        g_list_find_custom(win->outputs, output, (GCompareFunc)g_strcmp0))
+      return TRUE;
+  }
+  return FALSE;
+}
+
+/* show or unmap each bar which has show_when set. Unmapping releases the
+ * exclusive zone, and hiding happens before showing so bars never stack */
+static gboolean bar_show_when_apply ( gpointer d )
+{
+  GHashTableIter iter;
+  GList *tops, *titer, *bars = NULL, *biter;
+  BarPrivate *priv;
+  gpointer bar;
+  gboolean show;
+  gint pass;
+
+  show_when_h = 0;
+  if(!bar_list)
+    return FALSE;
+
+  g_hash_table_iter_init(&iter, bar_list);
+  while(g_hash_table_iter_next(&iter, NULL, &bar))
+  {
+    priv = bar_get_instance_private(BAR(bar));
+    bars = g_list_prepend(bars, bar);
+    bars = g_list_concat(g_list_copy(priv->mirror_children), bars);
+  }
+
+  for(pass=0; pass<2; pass++)
+  {
+    for(biter=bars; biter; biter=g_list_next(biter))
+    {
+      bar = biter->data;
+      priv = bar_get_instance_private(BAR(bar));
+      if(!priv->show_when || !priv->current_monitor)
+        continue;
+      show = bar_output_maximized(monitor_get_name(priv->current_monitor));
+      if(g_ascii_strcasecmp(priv->show_when, "maximized"))
+        show = !show;
+      show = show && priv->visible;
+      if(show != pass || show == gtk_widget_get_visible(bar))
+        continue;
+      if(show)
+        gtk_widget_show(bar);
+      else
+      {
+        /* close hover lists which belong to this bar */
+        tops = gtk_window_list_toplevels();
+        for(titer=tops; titer; titer=g_list_next(titer))
+          if(g_object_get_data(titer->data, "parent_window") == bar &&
+              titer->data != bar)
+            gtk_widget_hide(titer->data);
+        g_list_free(tops);
+        gtk_widget_hide(bar);
+      }
+    }
+  }
+  g_list_free(bars);
+  return FALSE;
+}
+
+/* wait until the window list has settled before looking at it */
+static void bar_show_when_queue ( window_t *win, void *d )
+{
+  if(!show_when_h)
+    show_when_h = g_idle_add(bar_show_when_apply, NULL);
+}
+
+static window_listener_t bar_show_when_listener = {
+  .window_new = bar_show_when_queue,
+  .window_invalidate = bar_show_when_queue,
+  .window_destroy = bar_show_when_queue,
+};
+
+static void bar_set_show_when ( GtkWidget *self, const gchar *when )
+{
+  static gboolean listening;
+  BarPrivate *priv;
+  GList *iter;
+
+  priv = bar_get_instance_private(BAR(self));
+  g_free(priv->show_when);
+  priv->show_when = g_strdup(when);
+  for(iter=priv->mirror_children; iter; iter=g_list_next(iter))
+    bar_set_show_when(iter->data, when);
+
+  if(!listening)
+  {
+    listening = TRUE;
+    wintree_listener_register(&bar_show_when_listener, &bar_show_when_listener);
+  }
+  bar_show_when_queue(NULL, NULL);
+}
 extern GtkApplication *application;
 
 static void bar_revealer_notify ( GtkRevealer *revealer, GParamSpec *spec,
@@ -305,6 +413,7 @@ static void bar_destroy ( GtkWidget *self )
   g_clear_pointer(&priv->bar_id, g_free);
   g_clear_pointer(&priv->size, g_free);
   g_clear_pointer(&priv->ezone, g_free);
+  g_clear_pointer(&priv->show_when, g_free);
   g_clear_pointer(&priv->mirror_targets, g_ptr_array_unref);
   g_clear_pointer(&priv->sensor, gtk_widget_destroy);
   g_clear_pointer(&priv->box, gtk_widget_destroy);
@@ -540,6 +649,9 @@ static void bar_set_property ( GObject *self, guint id,
     case BAR_EXCLUSIVE_ZONE:
       bar_set_exclusive_zone(GTK_WIDGET(self), g_value_get_string(value));
       break;
+    case BAR_SHOW_WHEN:
+      bar_set_show_when(GTK_WIDGET(self), g_value_get_string(value));
+      break;
     case BAR_MONITOR:
       bar_set_monitor(GTK_WIDGET(self), g_value_get_string(value));
       break;
@@ -633,6 +745,9 @@ static void bar_class_init ( BarClass *kclass )
   g_object_class_install_property(G_OBJECT_CLASS(kclass), BAR_EXCLUSIVE_ZONE,
       g_param_spec_string("exclusive_zone", "exclusive zone", "sfwbar_config",
         NULL, G_PARAM_READWRITE));
+  g_object_class_install_property(G_OBJECT_CLASS(kclass), BAR_SHOW_WHEN,
+      g_param_spec_string("show_when", "show when", "sfwbar_config",
+        NULL, G_PARAM_WRITABLE));
   g_object_class_install_property(G_OBJECT_CLASS(kclass), BAR_MIRROR,
       g_param_spec_boxed("mirror", "mirror", "sfwbar_config", G_TYPE_PTR_ARRAY,
         G_PARAM_READWRITE));
@@ -1223,6 +1338,8 @@ GtkWidget *bar_mirror ( GtkWidget *src, GdkMonitor *monitor )
   gtk_layer_set_monitor(GTK_WINDOW(self), monitor);
   gtk_widget_show(self);
   css_widget_cascade(self, NULL);
+  if(spriv->show_when)
+    bar_set_show_when(self, spriv->show_when);
 
   g_object_bind_property(G_OBJECT(src), "margin",
       G_OBJECT(self), "margin", G_BINDING_SYNC_CREATE);

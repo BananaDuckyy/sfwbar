@@ -33,6 +33,7 @@ struct _BarPrivate {
   gchar *size;
   gint64 margin;
   gchar *ezone;
+  gchar *show_when;
   GtkLayerShellLayer layer;
   gchar *bar_id;
   gint dir;

@@ -45,6 +45,8 @@ static void toplevel_handle_closed(void *data, wlr_fth *tl)
 static void toplevel_handle_done(void *data, wlr_fth *tl)
 {
   wintree_log(tl);
+  /* tell listeners about state changes such as maximize */
+  wintree_commit(wintree_from_id(tl));
 }
 
 static void toplevel_handle_state(void *data, wlr_fth *tl,
