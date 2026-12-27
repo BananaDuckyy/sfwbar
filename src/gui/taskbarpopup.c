@@ -234,6 +234,21 @@ static gboolean taskbar_popup_all_minimized ( GtkWidget *tgroup )
   return found;
 }
 
+/* idle pins are placeholder windows, so they don't count as running */
+static gboolean taskbar_popup_has_window ( GtkWidget *tgroup )
+{
+  GList *iter;
+  window_t *win;
+
+  for(iter=wintree_get_list(); iter; iter=g_list_next(iter))
+  {
+    win = iter->data;
+    if(!win->pin && flow_grid_find_child(tgroup, win))
+      return TRUE;
+  }
+  return FALSE;
+}
+
 static void taskbar_popup_update ( GtkWidget *self )
 {
   TaskbarPopupPrivate *priv;
@@ -262,7 +277,7 @@ static void taskbar_popup_update ( GtkWidget *self )
   flow_item_set_active(self, flow_grid_n_children(priv->tgroup, TRUE)>0);
   priv->single = (flow_grid_n_children(priv->tgroup, TRUE)==1);
   css_set_class(priv->button, "running",
-      flow_grid_n_children(priv->tgroup, TRUE)>0);
+      taskbar_popup_has_window(priv->tgroup));
 
   css_set_class(priv->button, "minimized",
       taskbar_popup_all_minimized(priv->tgroup));
